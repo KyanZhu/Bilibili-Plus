@@ -1,6 +1,7 @@
 import test, { type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
+import { fixtureBin } from '../scripts/fixture-bin.mjs'
 import { mkdtemp, readFile, writeFile, mkdir, rm, readdir, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -14,7 +15,7 @@ import { appendSummary, complete, download, matchCache, type Download } from '..
 const id = 'BV1xx411c7mD'
 const date = localDay()
 const cfg = defaults('root', 'out', 'downloads')
-const bin = resolve('resources/bin')
+const bin = fixtureBin || ''
 async function fixture(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), 'bplus-unit-'))
   const db = new Store(':memory:')
@@ -316,6 +317,7 @@ test('旧版 metadata 文件有效才可跳过，空目录会重新下载', asyn
   assert.equal(await complete(o, dir, db), false)
 })
 test('FFmpeg 实际去头、封装、完整解码、同名跳过和临时文件清理', async (t) => {
+  if (!bin) return t.skip('在 PATH 或 BPLUS_FFMPEG_DIR 提供 FFmpeg 和 FFprobe 后运行')
   const { root } = await fixture(t)
   const folder = join(root, 'cache'),
     out = join(root, 'out')

@@ -70,7 +70,7 @@ export class Queue {
   private timer?: NodeJS.Timeout
   constructor(
     private store: Store,
-    private bin: string,
+    private bin: string | (() => Promise<string>),
     private cookie: () => string,
     private change: () => void,
     private makeApi = (c: string, signal: AbortSignal, d: number) => new Api(c, signal, d),
@@ -216,7 +216,8 @@ export class Queue {
     }
     if (cache) {
       if (!s.subtitleOnly || !existsSync(join(c.out, cache.file))) {
-        const created = await convert(cache, c.out, this.bin, c.verify, api.signal, progress)
+        const bin = typeof this.bin === 'string' ? this.bin : await this.bin()
+        const created = await convert(cache, c.out, bin, c.verify, api.signal, progress)
         if (!created) return { skipped: true, message: 'MP4 已存在，已跳过' }
         if (!s.linked) return { skipped: false, message: '已转换 · ' + cache.file }
         s.subtitleOnly = true

@@ -33,6 +33,7 @@ import { localDay, periodLabel, type Mode, type Cache, labels } from './types'
 import { Jobs, Status } from './tasks'
 import { AISettings, ScheduleButton } from './automation'
 import { SummarizeButton } from './picker'
+import { MediaToolsView } from './media-tools-view'
 const split = (v: string) =>
   v
     .split(/[\n\r,，]/)
@@ -486,6 +487,7 @@ export function Converter(props: Props) {
         <div className="p-5 grid gap-3">
           <Path {...props} field="root" />
           <Path {...props} field="out" />
+          <MediaToolsView {...props} compact />
         </div>
         <div className="scroll grow basis-0 min-h-44">
           <table>
@@ -552,7 +554,7 @@ export function Converter(props: Props) {
             <Toggle label="同时下载对应字幕" value={linked} set={link} />
             <B
               variant="default"
-              disabled={busy || !selected.length || running}
+              disabled={busy || !selected.length || running || s.tools.phase !== 'ready'}
               onClick={async () => {
                 if (await run({ type: 'start', kind: 'cache', items: selected, linked })) link(false)
               }}
@@ -610,10 +612,11 @@ export function SettingsPage(props: Props) {
       </section>
       <section className="panel settings">
         <h2>缓存转换</h2>
+        <MediaToolsView {...props} />
         <Toggle label="转换后完整解码校验（耗时较长）" value={c.verify} set={(verify) => set({ verify })} />
         <p>默认检查音视频轨道和时长。已存在的 MP4 自动跳过。</p>
       </section>
-      <p className="muted text-xs">Bilibili Plus　1.1.2　·　Windows x64</p>
+      <p className="muted text-xs">Bilibili Plus　1.2.0　·　Windows x64</p>
     </>
   )
 }

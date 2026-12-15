@@ -7,6 +7,8 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { DatabaseSync } from 'node:sqlite'
 import assert from 'node:assert/strict'
+import { fixtureBin } from './fixture-bin.mjs'
+assert.ok(fixtureBin, '请在 PATH 或 BPLUS_FFMPEG_DIR 中提供生成测试视频所需的 FFmpeg 和 FFprobe')
 const packaged = process.argv.includes('--packaged')
 const unpacked = resolve(process.env.BPLUS_UNPACKED || 'release/win-unpacked')
 const dest = resolve('output/playwright')
@@ -38,7 +40,7 @@ await writeFile(
   join(cache, 'videoInfo.json'),
   JSON.stringify({ title: '测试视频', status: 'completed', p: 1 }),
 )
-const tool = resolve(packaged ? join(unpacked, 'resources/bin') : 'resources/bin', 'ffmpeg.exe')
+const tool = join(fixtureBin, 'ffmpeg.exe')
 const m4s = join(cache, 'stream.m4s')
 execFileSync(
   tool,
@@ -147,7 +149,11 @@ try {
   await page.locator('main:visible').getByText('失败', { exact: true }).first().waitFor()
   await click('任务中心')
   await snap('tasks')
+  await app.evaluate(() => {
+    process.env.PATH = ''
+  })
   await click('设置')
+  await page.getByText('缓存转换需要 FFmpeg').waitFor()
   assert.equal(await page.getByText('导入旧版订阅').count(), 0)
   await page.getByLabel('接口地址').fill('http://127.0.0.1:' + server.address().port + '/v1')
   await page.getByLabel('模型名称').fill('fixture-model')
@@ -169,6 +175,30 @@ try {
   await page.waitForTimeout(150)
   await snap('settings')
   await click('缓存转换')
+  await page.getByText('缓存转换需要 FFmpeg').waitFor()
+  await page.getByText('可转换', { exact: true }).waitFor()
+  assert.ok(await page.getByRole('button', { name: '开始转换' }).isDisabled())
+  await snap('cache-missing')
+  if (process.argv.includes('--install-ffmpeg')) {
+    await click('下载安装')
+    const result = page
+      .locator('main:visible [role=status]')
+      .filter({ hasText: /应用已安装|失败|超时|异常/ })
+    await result.waitFor({ timeout: 180000 })
+    await snap('cache-installed')
+    assert.match(await result.innerText(), /应用已安装/)
+    await click('重新检测 FFmpeg')
+    await page.getByText('应用已安装').waitFor()
+  } else {
+    await app.evaluate(({ dialog }, dir) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
+      process.env.PATH = dir
+    }, fixtureBin)
+    await click('选择 FFmpeg 目录')
+    await page.getByText('手动指定').waitFor()
+    await click('恢复自动检测')
+    await page.getByText('系统 PATH').waitFor()
+  }
   await click('打开缓存目录')
   await click('打开输出目录')
   await page.waitForTimeout(350)

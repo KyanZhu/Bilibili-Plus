@@ -1,0 +1,7 @@
+7za.exe is the standalone console version of 7-Zip 21.07 by Igor Pavlov.
+It is supplied unmodified from the 7zip-bin 5.2.0 package for Windows x64.
+7-Zip is licensed under the GNU LGPL with the exceptions in License.txt.
+The LGPL text is included in copying.txt.
+
+Project: https://www.7-zip.org/
+Source code: https://github.com/ip7z/7zip/tree/21.07

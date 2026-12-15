@@ -121,7 +121,14 @@ export type LibraryItem = Selection & {
   chars: number
   folders: string[]
 }
+export const essentials = { version: '9.1', bytes: 36671021 }
+export type ToolStatus =
+  | { phase: 'idle' | 'checking' }
+  | { phase: 'missing'; message?: string; manual?: boolean }
+  | { phase: 'downloading' | 'extracting'; percent: number }
+  | { phase: 'ready'; source: 'manual' | 'system' | 'managed'; dir: string; version: string }
 export type State = {
+  tools: ToolStatus
   config: Settings
   groups: string[]
   members: Member[]
@@ -139,6 +146,9 @@ export type State = {
 }
 export const action = z.discriminatedUnion('type', [
   z.object({ type: z.enum(['state', 'scan', 'import', 'logout', 'check']) }),
+  z.object({
+    type: z.enum(['toolDetect', 'toolPick', 'toolAuto', 'toolInstall', 'toolCancel', 'toolOpen']),
+  }),
   z.object({
     type: z.literal('provider'),
     value: provider,

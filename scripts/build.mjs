@@ -3,12 +3,7 @@ import sharp from 'sharp'
 import ico from 'png-to-ico'
 import { writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { existsSync } from 'node:fs'
 createRequire(import.meta.url)('electron')
-for (const name of ['ffmpeg.exe', 'ffprobe.exe']) {
-  if (!existsSync('resources/bin/' + name))
-    throw Error('请先准备 resources/bin/' + name + '，详见 README.md')
-}
 await build({
   entryPoints: ['src/main.ts', 'src/preload.ts'],
   platform: 'node',

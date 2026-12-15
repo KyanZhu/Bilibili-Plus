@@ -7,7 +7,7 @@ Bilibili Plus 使用 Electron、React、TypeScript 和 SQLite。渲染进程通�
 ## 准备环境
 
 - Windows x64、Node.js 22.14 或兼容的更新版本、npm 和 Git。
-- 从 [FFmpeg 下载页](https://ffmpeg.org/download.html) 获取 Windows x64 静态构建。将 `ffmpeg.exe` 和 `ffprobe.exe` 放入 `resources/bin/`，并保留对应的许可证和来源说明。仓库不包含这两个二进制文件，打包时该目录会随应用一起复制。
+- 构建和打包无需提前安装 FFmpeg。要测试真实转换，请在 `PATH` 中提供 `ffmpeg.exe` 和 `ffprobe.exe`，或将环境变量 `BPLUS_FFMPEG_DIR` 指向同时包含两者的目录。
 
 ## 启动
 
@@ -19,7 +19,7 @@ Set-Location Bilibili-Plus
 npm.cmd ci
 ```
 
-确认 FFmpeg 文件就位后，运行以下命令构建并启动桌面应用。
+运行以下命令构建并启动桌面应用。
 
 ```powershell
 npm.cmd start
@@ -36,6 +36,8 @@ npm.cmd start
 
 界面测试使用独立临时配置、示例订阅、本地模拟的模型接口和生成的音视频。截图位于 `output/playwright/`。自动化测试无需真实账号或 API 密钥。
 
+缺少 FFmpeg 时，单元测试会跳过真实转换，界面测试则需要它来创建样例。要离线测试完整安装流程，可将 `BPLUS_FFMPEG_ARCHIVE` 指向 [Gyan Essentials 9.1](https://github.com/GyanD/codexffmpeg/releases/tag/9.1) 的原始 `.7z` 文件，再执行 `npm.cmd test`。运行 `node scripts/smoke.mjs --install-ffmpeg` 会在临时用户目录中实际下载、验证和安装该版本，再进行转换测试。
+
 ## 打包 Windows 版本
 
 先退出正在使用构建目录的应用，再运行以下命令。
@@ -46,6 +48,8 @@ node scripts/smoke.mjs --packaged
 ```
 
 `release/` 中会生成 NSIS 安装包和 `win-unpacked/`。分发免安装版本时，完整压缩 `win-unpacked/` 的内容，包括主程序、资源和许可证。
+
+从 v1.2.0 起，打包只额外复制 `7zip-bin` 中的 Windows x64 解压工具和 `resources/7zip/` 中的许可文件。Electron 自带的 `ffmpeg.dll` 保持原样。应用按需下载的版本和字节数在 [types.ts](../src/types.ts) 中，固定下载地址和 SHA-256 在 [media-tools.ts](../src/media-tools.ts) 中。升级时需同步核对发布方的校验值，并对新压缩包重新运行安装和转换测试。
 
 ## 代码入口
 

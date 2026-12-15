@@ -1,9 +1,20 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell, powerMonitor } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  net,
+  safeStorage,
+  shell,
+  powerMonitor,
+} from 'electron'
 import { existsSync, mkdirSync, statSync } from 'node:fs'
 import { join, resolve, isAbsolute, basename } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Store } from './store'
 import { Queue, type Spec } from './queue'
+import { MediaTools } from './media-tools'
 import {
   action,
   defaults,
@@ -38,7 +49,15 @@ async function start() {
   mkdirSync(dir, { recursive: true })
   const store = new Store(join(dir, 'bilibili-plus.sqlite'))
   const root = join(app.getPath('videos'), 'bilibili')
-  const bin = app.isPackaged ? join(process.resourcesPath, 'bin') : resolve(__dirname, '../resources/bin')
+  const tools = new MediaTools(
+    store,
+    join(dir, 'tools'),
+    app.isPackaged
+      ? join(process.resourcesPath, 'tools', '7za.exe')
+      : resolve(__dirname, '../node_modules/7zip-bin/win/x64/7za.exe'),
+    changed,
+    (url, init) => net.fetch(url, init),
+  )
   const initial = defaults(root, join(root, 'converted'), join(app.getPath('downloads'), 'Bilibili Plus'))
   let config = store.config(initial)
   let notice = ''
@@ -97,7 +116,7 @@ async function start() {
   }
   const queue = new Queue(
     store,
-    bin,
+    () => tools.requireDirectory(),
     () => (account.state === 'invalid' ? '' : cookie),
     changed,
     undefined,
@@ -115,6 +134,7 @@ async function start() {
     }
   }
   const state = (): State => ({
+    tools: tools.status,
     config,
     provider: ai,
     hasKey: !!store.get('modelKey'),
@@ -190,6 +210,34 @@ async function start() {
     const a = action.parse(raw)
     if (a.type !== 'state') notice = ''
     switch (a.type) {
+      case 'toolDetect':
+      case 'toolAuto':
+        await tools.detect(a.type === 'toolAuto')
+        break
+      case 'toolPick': {
+        const path = await pick(
+          '选择包含 ffmpeg.exe 和 ffprobe.exe 的目录',
+          tools.status.phase === 'ready' ? tools.status.dir : undefined,
+        )
+        if (path) await tools.choose(path)
+        break
+      }
+      case 'toolInstall':
+        await tools.install()
+        break
+      case 'toolCancel':
+        tools.cancel()
+        break
+      case 'toolOpen': {
+        if (
+          tools.status.phase !== 'ready' ||
+          !statSync(tools.status.dir, { throwIfNoEntry: false })?.isDirectory()
+        )
+          throw Error('工具目录不可用，请重新检测')
+        const result = await shell.openPath(tools.status.dir)
+        if (result) throw Error(result)
+        break
+      }
       case 'testModel': {
         checkTarget(a.target)
         if (modelTest) throw Error('接口测试仍在进行')
@@ -377,6 +425,7 @@ async function start() {
         break
       }
       case 'start': {
+        if (a.kind === 'cache') await tools.requireDirectory()
         const date = localDay()
         const members = store.members()
         const inputs = [...new Set(a.items.map((v) => v.trim()).filter(Boolean))]
@@ -413,7 +462,7 @@ async function start() {
   })
   let closing = false
   win.on('close', (e) => {
-    if (closing || !queue.busy) return
+    if (closing || (!queue.busy && !tools.installing)) return
     e.preventDefault()
     const result = dialog.showMessageBoxSync(win, {
       title: '任务尚未完成',
@@ -424,9 +473,10 @@ async function start() {
       cancelId: 0,
     })
     if (result === 1) {
+      tools.cancel()
       for (const j of queue.jobs) if (j.status === 'waiting' || j.status === 'running') queue.cancel(j.id)
       const poll = setInterval(() => {
-        if (!queue.busy) {
+        if (!queue.busy && !tools.installing) {
           clearInterval(poll)
           closing = true
           win.close()

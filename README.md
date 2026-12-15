@@ -9,13 +9,13 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.1.2/Bilibili-Plus-Setup-1.1.2.exe">下载安装版 EXE</a></strong>
+  <strong><a href="https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.2.0/Bilibili-Plus-Setup-1.2.0.exe">下载安装版 EXE</a></strong>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <strong><a href="https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.1.2/Bilibili-Plus-1.1.2-win-x64-Portable.zip">下载免安装版 ZIP</a></strong>
+  <strong><a href="https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.2.0/Bilibili-Plus-1.2.0-win-x64-Portable.zip">下载免安装版 ZIP</a></strong>
 </p>
 
 <p align="center">
-  Windows x64 · <a href="https://github.com/KyanZhu/Bilibili-Plus/releases/tag/v1.1.2">v1.1.2</a> · <a href="docs/guide.md">使用指南</a> · <a href="https://github.com/KyanZhu/Bilibili-Plus/issues">问题反馈</a>
+  Windows x64 · <a href="https://github.com/KyanZhu/Bilibili-Plus/releases/tag/v1.2.0">v1.2.0</a> · <a href="docs/guide.md">使用指南</a> · <a href="https://github.com/KyanZhu/Bilibili-Plus/issues">问题反馈</a>
 </p>
 
 <p align="center">
@@ -37,11 +37,13 @@
 
 ## 快速开始
 
-1. 运行安装包，或完整解压 ZIP 后双击 `Bilibili Plus.exe`。两个版本均已包含 FFmpeg。
+1. 运行安装包，或完整解压 ZIP 后双击 `Bilibili Plus.exe`。
 2. 打开 **字幕下载 → 链接批量下载**，每行粘贴一个 BV 号或视频链接。想把多条字幕合成一个文本文件，可将「纯文本」设为「逐条生成并汇总」。
 3. 点击 **开始下载**。完成后，在 **任务中心** 点击文件夹图标即可查看结果。默认字幕目录位于 Windows「下载」下的 `Bilibili Plus` 文件夹。
 
 部分字幕需要登录。复制自己的 B 站 Cookie 后，点击左下角「从剪贴板导入 Cookie」。下载字幕和转换缓存都无需配置 AI。
+
+只有[缓存转换](docs/guide.md#缓存转换)需要 FFmpeg。打开转换页时，应用会自动检测本机的 FFmpeg 和 FFprobe。缺少工具时，可一键下载安装（约 37 MB），也可选择本机目录。
 
 ## 把几期视频合成一份笔记
 
@@ -63,7 +65,7 @@
 
 ## 下载与支持
 
-- [所有版本](https://github.com/KyanZhu/Bilibili-Plus/releases) · 当前 Windows 版本未签名，可使用 [SHA-256 校验值](https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.1.2/SHA256SUMS.txt) 核对文件。
+- [所有版本](https://github.com/KyanZhu/Bilibili-Plus/releases) · 当前 Windows 版本未签名，可使用 [SHA-256 校验值](https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.2.0/SHA256SUMS.txt) 核对文件。
 - [使用指南](docs/guide.md) · [常见问题](docs/guide.md#常见问题) · [从源码构建](docs/development.md)
 - [提交问题](https://github.com/KyanZhu/Bilibili-Plus/issues/new) · 请附上应用版本、操作步骤和错误提示。
 
