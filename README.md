@@ -9,13 +9,13 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.1.2/Bilibili-Plus-Setup-1.1.2.exe">下载安装版（EXE）</a></strong>
+  <strong><a href="https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.1.2/Bilibili-Plus-Setup-1.1.2.exe">下载安装版 EXE</a></strong>
   &nbsp;&nbsp;·&nbsp;&nbsp;
-  <strong><a href="https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.1.2/Bilibili-Plus-1.1.2-win-x64-Portable.zip">下载免安装版（ZIP）</a></strong>
+  <strong><a href="https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.1.2/Bilibili-Plus-1.1.2-win-x64-Portable.zip">下载免安装版 ZIP</a></strong>
 </p>
 
 <p align="center">
-  Windows x64 &nbsp;·&nbsp; <a href="https://github.com/KyanZhu/Bilibili-Plus/releases/tag/v1.1.2">v1.1.2 发布说明</a> &nbsp;·&nbsp; <a href="docs/guide.md">使用指南</a> &nbsp;·&nbsp; <a href="https://github.com/KyanZhu/Bilibili-Plus/issues">问题反馈</a>
+  Windows x64 · <a href="https://github.com/KyanZhu/Bilibili-Plus/releases/tag/v1.1.2">v1.1.2</a> · <a href="docs/guide.md">使用指南</a> · <a href="https://github.com/KyanZhu/Bilibili-Plus/issues">问题反馈</a>
 </p>
 
 <p align="center">
@@ -27,12 +27,13 @@
 
 ## 主要功能
 
-| 功能 | 使用场景 | 输出 |
-| --- | --- | --- |
-| [每日订阅](docs/guide.md#每日订阅) | 按分组定时更新多位 UP 主的字幕，或按发布日期补齐往期内容 | 每天一份 TXT 合集 |
-| [批量下载](docs/guide.md#字幕下载) | 按视频链接、UP 主或合集下载字幕，保留各分 P 的内容 | JSON、ASS，可选 TXT |
-| [AI 总结](docs/guide.md#ai-总结) | 跨日期勾选本地字幕，用一次模型请求整理多期视频的共识与分歧 | 附来源的 Markdown 报告 |
-| [缓存转换](docs/guide.md#缓存转换) | 直接封装已有音视频轨道，无需重新编码，保留原始缓存 | MP4，可选同名字幕 |
+**[每日订阅](docs/guide.md#每日订阅)**　按分组定时更新，每天一份 TXT 合集，也能按发布日期补齐往期字幕。
+
+**[批量下载](docs/guide.md#字幕下载)**　按链接、UP 主或合集下载各分 P 的 JSON 和 ASS 字幕，可同时导出纯文本。
+
+**[AI 总结](docs/guide.md#ai-总结)**　跨日期勾选本地字幕，一次请求生成一份带来源链接的 Markdown 报告。
+
+**[缓存转换](docs/guide.md#缓存转换)**　将音视频轨道封装为 MP4，保留原始缓存，无需重新编码。可选下载同名字幕。
 
 ## 快速开始
 
