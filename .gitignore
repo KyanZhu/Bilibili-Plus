@@ -10,6 +10,16 @@ resources/icon.ico
 .env.*
 *.sqlite*
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.pem
+*.pfx
+*.key
+.npmrc
+api_key*.txt
+api-key*.txt
+secrets*.json
 downloads/
 subscriptions.json
 subscription-groups.json

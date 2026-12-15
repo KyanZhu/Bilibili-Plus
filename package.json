@@ -1,6 +1,6 @@
 {
   "name": "bilibili-plus",
-  "version": "1.0.1",
+  "version": "1.1.2",
   "description": "Bilibili Plus 桌面缓存转换与字幕管理",
   "author": "Bilibili Plus",
   "private": true,
@@ -31,6 +31,8 @@
     "prettier": "^3.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "resedit": "1.7.2",
     "sharp": "^0.34.0",
     "tailwind-merge": "^3.0.0",

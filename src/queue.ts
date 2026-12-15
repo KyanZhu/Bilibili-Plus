@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
+import { dailyFile, generateReport, reportFolder } from './reports'
 import { Api, bv, publicationDay, type Clip } from './api'
 import { convert } from './cache'
 import { download, type Download } from './download'
@@ -13,6 +14,8 @@ import {
   type Kind,
   type Job,
   type Pref,
+  type Provider,
+  type Selection,
 } from './types'
 import type { Store } from './store'
 
@@ -27,6 +30,10 @@ export type Spec = {
   date: string
   failed?: Download[]
   subtitleOnly?: boolean
+  target?: Provider
+  selected?: Selection[]
+  scheduled?: boolean
+  previousBytes?: number
 }
 export function destinations(s: Spec, name = '', clip?: Clip) {
   const {
@@ -45,16 +52,16 @@ export function destinations(s: Spec, name = '', clip?: Clip) {
     summary = join(root, date + '-' + safe(name) + '.txt')
   }
   if (kind === 'sub') {
-    const groupName = group === undefined ? '' : group || '未分组'
     const published = clip ? publicationDay(clip) || '日期未知' : date
     const day = join(downloads, '每日订阅', published)
     root = join(day, safe(name))
-    summary = join(day, published + (groupName ? '-' + safe(groupName) : '') + '.txt')
+    summary = dailyFile(downloads, published, group ?? '*')
   }
   return { root, summary }
 }
 function options(s: Spec): Pref {
-  const p = s.config.modes[s.kind === 'cache' || s.kind === 'add' ? 'video' : s.kind]
+  const p =
+    s.config.modes[s.kind === 'cache' || s.kind === 'add' || s.kind === 'summary' ? 'video' : s.kind]
   return p.today ? { ...p, from: s.date, to: s.date } : p
 }
 export class Queue {
@@ -67,6 +74,10 @@ export class Queue {
     private cookie: () => string,
     private change: () => void,
     private makeApi = (c: string, signal: AbortSignal, d: number) => new Api(c, signal, d),
+    private keyFor: (target: Provider) => string = () => {
+      throw Error('未配置 AI 服务')
+    },
+    private reportRequest: typeof fetch = fetch,
   ) {
     this.jobs = store.history()
   }
@@ -74,15 +85,29 @@ export class Queue {
     return this.jobs.some((j) => ['running', 'waiting'].includes(j.status))
   }
   submit(s: Spec) {
+    this.enqueue([s])
+  }
+  enqueue(batch: Spec[], commit?: () => void) {
+    const jobs = batch.map((s) => this.createJob(s))
+    this.store.transaction(() => {
+      batch.forEach((s, i) => this.store.add(jobs[i], s))
+      commit?.()
+    })
+    this.jobs.unshift(...jobs.reverse())
+    if (jobs.length) this.schedule(0)
+    this.change()
+  }
+  private createJob(s: Spec): Job {
     const { kind, input, member, cache, config } = s
     const p = options(s)
-    if (p.from && p.to && p.from > p.to) throw Error('开始日期不能晚于结束日期')
+    if (kind !== 'summary' && p.from && p.to && p.from > p.to) throw Error('开始日期不能晚于结束日期')
     const title = member?.name || cache?.title || input
     const job: Job = {
       kind,
       title,
       mid: member?.mid,
-      period: kind === 'sub' ? periodLabel(p, s.date) : undefined,
+      period: kind === 'sub' ? periodLabel(p, s.date) : kind === 'summary' ? s.date : undefined,
+      scheduled: s.scheduled,
       group: s.group,
       id: randomUUID(),
       dir: kind === 'add' ? '' : cache ? config.out : config.downloads,
@@ -92,9 +117,7 @@ export class Queue {
       message: '等待执行',
       detail: [],
     }
-    this.store.add(job, s)
-    this.jobs.unshift(job)
-    this.schedule(0)
+    return job
   }
   private schedule(delay: number) {
     if (this.active || this.timer) return
@@ -114,11 +137,17 @@ export class Queue {
     }
     this.change()
   }
+  cancelScheduledReports() {
+    for (const job of this.jobs) {
+      if (job.kind === 'summary' && job.scheduled && ['waiting', 'running'].includes(job.status))
+        this.cancel(job.id)
+    }
+  }
   retry(id: string) {
     const job = this.jobs.find((j) => j.id === id)
     if (!job || !['cancelled', 'failed'].includes(job.status)) throw Error('任务不可重试')
     const s: Spec = this.store.spec(id)
-    if (s) this.submit(s)
+    if (s) this.submit({ ...s, scheduled: false, previousBytes: undefined })
   }
   async next() {
     if (this.active) return
@@ -132,8 +161,7 @@ export class Queue {
     this.store.update(job)
     this.change()
     try {
-      const api = this.makeApi(this.cookie(), controller.signal, s.config.delay)
-      const result = await this.execute(job, s, api)
+      const result = await this.execute(job, s, controller.signal)
       job.status = result.skipped ? 'skipped' : 'done'
       job.message = result.message
       job.progress = 100
@@ -148,7 +176,7 @@ export class Queue {
         this.schedule((s.kind === 'cache' && !s.linked) || controller.signal.aborted ? 0 : s.config.delay)
     }
   }
-  private async execute(job: Job, s: Spec, api: Api) {
+  private async execute(job: Job, s: Spec, signal: AbortSignal) {
     const { config: c, kind, input, cache } = s
     const pref = options(s)
     const progress = (message: string, p: number) => {
@@ -156,6 +184,29 @@ export class Queue {
       job.progress = p
       this.change()
     }
+    if (kind === 'summary') {
+      const group = s.group ?? '*'
+      const file = dailyFile(c.downloads, s.date, group)
+      job.dir = s.selected ? reportFolder(c.downloads) : dirname(file)
+      if (
+        s.scheduled &&
+        s.previousBytes !== undefined &&
+        (statSync(file, { throwIfNoEntry: false })?.size || 0) === s.previousBytes
+      ) {
+        return { skipped: true, message: '本次没有新增字幕，已跳过 AI 总结' }
+      }
+      if (!s.target) throw Error('未配置 AI 服务')
+      const result = await generateReport(
+        { downloads: c.downloads, date: s.date, group, target: s.target, selected: s.selected },
+        this.keyFor(s.target),
+        signal,
+        progress,
+        this.reportRequest,
+      )
+      job.report = result.report
+      return result
+    }
+    const api = this.makeApi(this.cookie(), signal, c.delay)
     if (kind === 'add') {
       progress('查找 UP 主', 25)
       const member = await api.resolve(input, s.group)
@@ -207,6 +258,8 @@ export class Queue {
         clip,
         pref,
         prefix: c.prefix,
+        creator: kind === 'up' || kind === 'sub' ? name : undefined,
+        collection: kind === 'season' ? name : undefined,
         dated: c.dated && (kind === 'up' || kind === 'sub'),
       }))
     }

@@ -79,19 +79,16 @@ test('Cookie 格式与媒体地址限制', async () => {
   assert.throws(() => mediaURL('https://bilibili.com.invalid/a'))
   assert.equal((await fake().nav()).isLogin, true)
 })
-test('迁移订阅和分组，去重并保留原始文件', async (t) => {
-  const { root, db } = await fixture(t)
-  const file = join(root, 'subscriptions.json')
-  const raw = JSON.stringify([{ name: '测试', group: '记录', mid: 10 }])
-  await writeFile(file, raw)
-  await writeFile(join(root, 'subscription-groups.json'), '[{"name":"其他"}]')
-  db.migrate(root)
-  db.migrate(root)
+test('按 UID 去重，删除分组后保留订阅', async (t) => {
+  const { db } = await fixture(t)
+  db.create('其他')
+  const member = { name: '测试', group: '记录', mid: '10' }
+  db.save(member)
+  db.save(member)
   assert.equal(db.groups().length, 2)
   assert.equal(db.members().length, 1)
   db.remove('记录')
   assert.equal(db.members()[0].group, '')
-  assert.equal(await readFile(file, 'utf8'), raw)
 })
 test('每日订阅、分组、UP 主和普通批量保持不同输出结构', () => {
   const s: Spec = { kind: 'sub', date, input: 'x', config: cfg }

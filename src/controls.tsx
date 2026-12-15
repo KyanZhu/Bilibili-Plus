@@ -211,15 +211,17 @@ export function Total({
   checked,
   total,
   set,
+  label = '全选',
 }: {
   checked: number
   total: number
   set: (b: boolean) => void
+  label?: string
 }) {
   return (
     <input
       type="checkbox"
-      aria-label="全选"
+      aria-label={label}
       disabled={!total}
       ref={(el) => {
         if (el) el.indeterminate = checked > 0 && checked < total

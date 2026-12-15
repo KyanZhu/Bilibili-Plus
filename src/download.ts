@@ -15,6 +15,8 @@ export type Download = {
   pref: Pref
   prefix: boolean
   dated: boolean
+  creator?: string
+  collection?: string
   cache?: Cache
 }
 type Entry = {
@@ -168,7 +170,13 @@ export async function download(
   const value = cache?.bvid || cache?.aid || bv(clip.bvid)
   const info =
     value.startsWith('BV') && (clip.title || (!o.prefix && pref.text !== 'merge'))
-      ? { bvid: value, title: clip.title, pages: await api.pages(value), owner: undefined }
+      ? {
+          bvid: value,
+          title: clip.title,
+          pages: await api.pages(value),
+          owner: undefined,
+          pubdate: undefined,
+        }
       : await api.info(value)
   const id = bv(info.bvid)
   if (clip.bvid && id !== clip.bvid) throw Error('视频标识不一致')
@@ -285,7 +293,14 @@ export async function download(
     if (pref.text === 'merge') await appendSummary(o.summary, id, title, lines)
     await atomic(
       join(dir, 'metadata.json'),
-      json({ ...m, owner: info.owner, downloadedAt: new Date().toISOString() }),
+      json({
+        ...m,
+        owner: info.owner,
+        creator: o.creator || info.owner?.name,
+        collection: o.collection,
+        publishedAt: clip.created || info.pubdate,
+        downloadedAt: new Date().toISOString(),
+      }),
     )
     db.record(dir, JSON.stringify([id, signature(o), m.sizes]))
   }

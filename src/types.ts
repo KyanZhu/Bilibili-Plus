@@ -57,6 +57,7 @@ export const labels = {
   season: '合集下载',
   sub: '订阅更新',
   add: '添加订阅',
+  summary: 'AI 总结',
 }
 export type Kind = keyof typeof labels
 export type Member = { mid: string; name: string; group: string }
@@ -86,6 +87,39 @@ export type Job = {
   message: string
   progress: number
   detail: string[]
+  report?: string
+  scheduled?: boolean
+}
+export const provider = z.object({
+  baseUrl: z.string().trim().max(512),
+  model: z
+    .string()
+    .trim()
+    .max(160)
+    .regex(/^[^\r\n]*$/),
+})
+export type Provider = z.infer<typeof provider>
+export const plan = z.object({
+  enabled: z.boolean(),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  group: z.string().max(120),
+  summarize: z.boolean(),
+})
+export type Plan = z.infer<typeof plan>
+export const defaultPlan: Plan = { enabled: false, time: '21:00', group: '*', summarize: false }
+export const scopeName = (group: string) => (group === '*' ? '全部订阅' : group || '未分组')
+const selection = z.object({
+  id: z.string().regex(/^BV[A-Za-z0-9]{10}$/),
+  fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+})
+export type Selection = z.infer<typeof selection>
+export type LibraryItem = Selection & {
+  title: string
+  creator: string
+  day: string
+  downloaded: boolean
+  chars: number
+  folders: string[]
 }
 export type State = {
   config: Settings
@@ -94,9 +128,33 @@ export type State = {
   jobs: Job[]
   account: Account
   notice: string
+  provider: Provider
+  hasKey: boolean
+  plan: Plan
+  nextRun: string
+  lastRun: string
+  preview?: string
+  modelTest?: { ok: boolean; message: string }
+  library?: LibraryItem[]
 }
 export const action = z.discriminatedUnion('type', [
-  z.object({ type: z.enum(['state', 'scan', 'import', 'logout', 'check', 'migrate']) }),
+  z.object({ type: z.enum(['state', 'scan', 'import', 'logout', 'check']) }),
+  z.object({
+    type: z.literal('provider'),
+    value: provider,
+    apiKey: z.string().trim().max(4096).optional(),
+  }),
+  z.object({ type: z.literal('plan'), value: plan }),
+  z.object({ type: z.literal('testModel'), target: provider }),
+  z.object({ type: z.literal('cancelTest') }),
+  z.object({ type: z.literal('library') }),
+  z.object({
+    type: z.literal('summarize'),
+    selected: z.array(selection).min(1),
+    target: provider,
+  }),
+  z.object({ type: z.literal('report'), id: z.string() }),
+  z.object({ type: z.literal('videoSource'), id: z.string().regex(/^BV[A-Za-z0-9]{10}$/) }),
   z.object({ type: z.literal('configure'), config: settings }),
   z.object({ type: z.literal('openFolder'), key: z.enum(['downloads', 'root', 'out']) }),
   z.object({

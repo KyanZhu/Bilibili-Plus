@@ -8,7 +8,7 @@ export function publicationDay(clip: Clip) {
 export type Page = { page: number; cid: number; part?: string }
 export type Track = { lan: string; lan_doc: string; subtitle_url: string }
 export type Player = { need_login_subtitle?: boolean; subtitle?: { subtitles: Track[] } }
-export type Video = Clip & { pages: Page[]; owner?: { name: string } }
+export type Video = Clip & { pages: Page[]; owner?: { name: string }; pubdate?: number }
 export type Audio = { baseUrl?: string; base_url?: string; mimeType?: string; bandwidth: number }
 export function parseCookie(raw: string) {
   const rows = raw

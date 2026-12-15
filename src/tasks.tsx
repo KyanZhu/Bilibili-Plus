@@ -1,7 +1,17 @@
-import { useState } from 'react'
-import { FolderOpen, RotateCcw, X, History, ChevronRight, LoaderCircle, ListChecks } from 'lucide-react'
+import { useState, lazy, Suspense } from 'react'
+import {
+  FolderOpen,
+  RotateCcw,
+  X,
+  History,
+  ChevronRight,
+  LoaderCircle,
+  ListChecks,
+  BookOpen,
+} from 'lucide-react'
 import { labels, type Kind, type Job } from './types'
 import { B, Empty, Modal, type Props } from './controls'
+const ReportView = lazy(() => import('./report-view'))
 const names = {
   waiting: '等待中',
   running: '进行中',
@@ -21,6 +31,7 @@ export function Status({ job }: { job: Job }) {
 export function Jobs({ kinds, compact = false, s, run }: Props & { kinds?: Kind[]; compact?: boolean }) {
   const [id, choose] = useState(''),
     [filter, set] = useState('all')
+  const [preview, showReport] = useState('')
   const jobs = s.jobs.filter((j) => !kinds || kinds.includes(j.kind))
   const active = jobs.filter((j) => ['running', 'waiting'].includes(j.status))
   const failed = jobs.filter((j) => j.status === 'failed')
@@ -44,6 +55,22 @@ export function Jobs({ kinds, compact = false, s, run }: Props & { kinds?: Kind[
           </B>
         ) : (
           <>
+            {j.report && (
+              <B
+                size="sm"
+                title="阅读 AI 总结"
+                onClick={async () => {
+                  const info = await run({ type: 'report', id: j.id })
+                  if (info?.preview) {
+                    choose('')
+                    showReport(info.preview)
+                  }
+                }}
+              >
+                <BookOpen />
+                查看总结
+              </B>
+            )}
             {['failed', 'cancelled'].includes(j.status) && (
               <B size="icon" variant="ghost" title="重试" onClick={() => run({ type: 'retry', id: j.id })}>
                 <RotateCcw />
@@ -99,7 +126,10 @@ export function Jobs({ kinds, compact = false, s, run }: Props & { kinds?: Kind[
           <div className="job" key={j.id}>
             <button title="查看详情" className="jobname" onClick={() => choose(j.id)}>
               <span className="truncate">
-                <small>{labels[j.kind]}</small>
+                <small>
+                  {j.scheduled ? '定时 · ' : ''}
+                  {labels[j.kind]}
+                </small>
                 {j.title}
               </span>
               <p className="truncate">{j.message}</p>
@@ -116,6 +146,13 @@ export function Jobs({ kinds, compact = false, s, run }: Props & { kinds?: Kind[
           </div>
         ))}
       </section>
+      {preview && (
+        <Modal title="AI 总结" close={() => showReport('')}>
+          <Suspense fallback={<p>正在打开总结…</p>}>
+            <ReportView text={preview} run={run} />
+          </Suspense>
+        </Modal>
+      )}
       {selected && (
         <Modal title="任务详情" close={() => choose('')}>
           <div className="line">

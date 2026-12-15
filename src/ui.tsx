@@ -39,7 +39,7 @@ function App() {
   const run: Run = async (a) => {
     try {
       const next = await window.desktop.call(a)
-      update(next)
+      if (a.type !== 'report' && a.type !== 'library' && a.type !== 'testModel') update(next)
       if (next.notice && a.type !== 'scan') say(next.notice)
       if (a.type === 'start') say('已加入任务队列')
       if (a.type === 'retry') say('已加入重试队列')
@@ -122,10 +122,10 @@ function App() {
         </div>
       </aside>
       <main hidden={page !== 0}>
-        <Daily {...props} />
+        <Daily {...props} openSettings={() => go(4)} />
       </main>
       <main hidden={page !== 1}>
-        <Downloads {...props} />
+        <Downloads {...props} openSettings={() => go(4)} />
       </main>
       {page === 2 && (
         <main>

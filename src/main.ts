@@ -1,13 +1,28 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell, powerMonitor } from 'electron'
 import { existsSync, mkdirSync, statSync } from 'node:fs'
-import { join, dirname, resolve, isAbsolute } from 'node:path'
+import { join, resolve, isAbsolute, basename } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Store } from './store'
 import { Queue, type Spec } from './queue'
-import { action, defaults, localDay, type Account, type State, type Cache } from './types'
+import {
+  action,
+  defaults,
+  localDay,
+  provider,
+  plan,
+  defaultPlan,
+  type Provider,
+  type Account,
+  type State,
+  type Cache,
+} from './types'
 import { scan } from './cache'
 import { Api, parseCookie } from './api'
-import { error } from './files'
+import { error, read } from './files'
+import { normalizeProvider } from './reports'
+import { requestChat } from './chat'
+import { listLibrary } from './library'
+import { nextRun, tick } from './scheduler'
 app.setName('Bilibili Plus')
 if (!app.requestSingleInstanceLock()) app.quit()
 else
@@ -30,19 +45,6 @@ async function start() {
   const isolated = app.commandLine.hasSwitch('bplus-test')
   if (isolated && !store.get('config'))
     config = defaults(join(dir, 'cache'), join(dir, 'converted'), join(dir, 'downloads'))
-  if (!isolated && !store.get('imported')) {
-    const base = app.isPackaged ? dirname(process.execPath) : app.getAppPath()
-    const parents = app.isPackaged ? [base, resolve(base, '../..')] : [base]
-    try {
-      for (const p of parents)
-        if (store.migrate(join(p, 'bilibili-subtitle-downloader'))) {
-          notice = '已从旧版导入订阅和分组，原文件已保留'
-          break
-        }
-    } catch {
-      notice = '旧版订阅导入失败，请在设置中重新选择旧项目目录'
-    }
-  }
   let cookie = '',
     account: Account = { state: 'empty' },
     generation = 0
@@ -76,9 +78,49 @@ async function start() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   win.webContents.session.setPermissionRequestHandler((_w, _p, cb) => cb(false))
-  const queue = new Queue(store, bin, () => (account.state === 'invalid' ? '' : cookie), changed)
+  let ai = provider.parse(JSON.parse(store.get('provider') || 'null') ?? { baseUrl: '', model: '' })
+  let schedule = plan.parse(JSON.parse(store.get('plan') || 'null') ?? defaultPlan)
+  function checkTarget(target: Provider) {
+    if (!ai.baseUrl || !ai.model) throw Error('请先在设置中配置 AI 服务')
+    if (ai.baseUrl !== target.baseUrl || ai.model !== target.model)
+      throw Error('AI 服务已变更，请重新选择并生成报告')
+  }
+  function keyFor(target: Provider) {
+    checkTarget(target)
+    const secret = store.get('modelKey')
+    if (!secret) return ''
+    try {
+      return safeStorage.decryptString(Buffer.from(secret, 'base64'))
+    } catch {
+      throw Error('API 密钥无法解密，请重新保存')
+    }
+  }
+  const queue = new Queue(
+    store,
+    bin,
+    () => (account.state === 'invalid' ? '' : cookie),
+    changed,
+    undefined,
+    keyFor,
+  )
+  let previousDay = localDay()
+  function checkSchedule() {
+    const now = new Date()
+    try {
+      if (tick(store, queue, config, schedule, ai, now) || previousDay !== localDay(now)) changed()
+      previousDay = localDay(now)
+    } catch {
+      notice = '定时更新未能加入队列，请检查输出目录和应用数据'
+      changed()
+    }
+  }
   const state = (): State => ({
     config,
+    provider: ai,
+    hasKey: !!store.get('modelKey'),
+    plan: schedule,
+    nextRun: nextRun(store, schedule, new Date()),
+    lastRun: store.get('lastSchedule') || '',
     groups: store.groups(),
     members: store.members(),
     jobs: queue.jobs
@@ -87,6 +129,8 @@ async function start() {
     account,
     notice,
   })
+  let catalog: State['library']
+  let modelTest: AbortController | undefined
   let update: NodeJS.Timeout | undefined
   function changed() {
     if (!update)
@@ -146,6 +190,113 @@ async function start() {
     const a = action.parse(raw)
     if (a.type !== 'state') notice = ''
     switch (a.type) {
+      case 'testModel': {
+        checkTarget(a.target)
+        if (modelTest) throw Error('接口测试仍在进行')
+        modelTest = new AbortController()
+        const start = Date.now()
+        try {
+          await requestChat({ target: ai, key: keyFor(ai), input: '只回复 OK', signal: modelTest.signal })
+          return {
+            ...state(),
+            modelTest: {
+              ok: true,
+              message:
+                '接口测试成功，模型已返回正文，用时 ' + ((Date.now() - start) / 1000).toFixed(1) + ' 秒',
+            },
+          }
+        } catch (e) {
+          return {
+            ...state(),
+            modelTest: { ok: false, message: modelTest.signal.aborted ? '已取消接口测试' : error(e) },
+          }
+        } finally {
+          modelTest = undefined
+        }
+      }
+      case 'cancelTest':
+        modelTest?.abort()
+        break
+      case 'provider': {
+        const target = normalizeProvider(a.value)
+        const changedTarget = target.baseUrl !== ai.baseUrl || target.model !== ai.model
+        let secret = target.baseUrl === ai.baseUrl ? store.get('modelKey') || '' : ''
+        if (a.apiKey !== undefined) {
+          if (a.apiKey && !safeStorage.isEncryptionAvailable()) throw Error('系统加密不可用，未保存密钥')
+          if (a.apiKey && !/^[\x21-\x7e]+$/.test(a.apiKey)) throw Error('API 密钥格式不正确')
+          secret = a.apiKey && target.baseUrl ? safeStorage.encryptString(a.apiKey).toString('base64') : ''
+        }
+        const updated = changedTarget ? { ...schedule, summarize: false } : schedule
+        store.transaction(() => {
+          store.set('provider', JSON.stringify(target))
+          store.set('modelKey', secret)
+          store.set('plan', JSON.stringify(updated))
+        })
+        if (schedule.summarize && !updated.summarize) notice = 'AI 服务已更改，请重新确认是否开启自动总结'
+        else notice = 'AI 设置已保存'
+        if (changedTarget || a.apiKey === '') queue.cancelScheduledReports()
+        ai = target
+        schedule = updated
+        break
+      }
+      case 'plan': {
+        const v = a.value
+        if (v.enabled) {
+          if (v.summarize) checkTarget(ai)
+          if (v.group !== '*' && v.group !== '' && !store.groups().includes(v.group))
+            throw Error('该分组已删除，请重新选择')
+        }
+        store.set('plan', JSON.stringify(v))
+        if (!v.enabled || !v.summarize || v.group !== schedule.group || v.time !== schedule.time)
+          queue.cancelScheduledReports()
+        schedule = v
+        notice = schedule.enabled ? '定时更新计划已保存' : '定时更新已关闭'
+        checkSchedule()
+        break
+      }
+      case 'library': {
+        const root = config.downloads
+        const library = await listLibrary(root)
+        if (root !== config.downloads) throw Error('字幕目录已更改，请刷新列表')
+        catalog = library
+        return { ...state(), library }
+      }
+      case 'summarize': {
+        checkTarget(a.target)
+        const requested = new Map(a.selected.map((v) => [v.id, v.fingerprint]))
+        const videos = catalog?.filter((v) => requested.get(v.id) === v.fingerprint)
+        if (!videos?.length || videos.length !== a.selected.length) throw Error('请刷新后重新勾选字幕')
+        const date = videos[0].day
+        const range = videos.at(-1)!.day === date ? date : videos.at(-1)!.day + ' 至 ' + date
+        const input =
+          range + ' · ' + (videos.length === 1 ? videos[0].title : videos.length + ' 个视频合集')
+        queue.submit({
+          kind: 'summary',
+          config,
+          date,
+          input,
+          target: ai,
+          selected: videos.map(({ id, fingerprint }) => ({ id, fingerprint })),
+        })
+        notice = 'AI 总结已加入任务中心'
+        break
+      }
+      case 'videoSource':
+        await shell.openExternal('https://www.bilibili.com/video/' + a.id)
+        break
+      case 'report': {
+        const job = queue.jobs.find((j) => j.id === a.id)
+        if (
+          !job?.report ||
+          job.kind !== 'summary' ||
+          basename(job.report) !== job.report ||
+          !job.report.endsWith('.md')
+        )
+          throw Error('没有可读取的报告')
+        const preview = await read(join(job.dir, job.report))
+        if (!preview) throw Error('未找到报告文件，请重新生成')
+        return { ...state(), preview }
+      }
       case 'scan': {
         const { root, out } = config
         if (!existsSync(root)) {
@@ -173,6 +324,7 @@ async function start() {
         if (path) {
           if (!isAbsolute(path) || !statSync(path).isDirectory()) throw Error('请选择文件夹')
           if (a.key !== 'downloads') scanned = []
+          else catalog = undefined
           config = { ...config, [a.key]: path }
           store.set('config', JSON.stringify(config))
         }
@@ -183,19 +335,17 @@ async function start() {
         store.set('config', JSON.stringify(config))
         break
       }
-      case 'migrate': {
-        const path = await pick('选择旧版 bilibili-subtitle-downloader 目录')
-        if (path) {
-          if (!store.migrate(path)) throw Error('未找到旧版订阅文件')
-          notice = '已导入订阅和分组，原文件已保留'
-        }
-        break
-      }
       case 'create':
         store.create(a.value)
         break
       case 'remove':
         store.remove(a.value)
+        if (schedule.group === a.value) {
+          queue.cancelScheduledReports()
+          schedule = { ...defaultPlan }
+          store.set('plan', JSON.stringify(schedule))
+          notice = '计划使用的分组已删除，定时更新已关闭'
+        }
         break
       case 'unsubscribe':
         store.unsubscribe(a.value)
@@ -255,7 +405,7 @@ async function start() {
             group: a.group,
           })
         }
-        store.transaction(() => batch.forEach((item) => queue.submit(item)))
+        queue.enqueue(batch)
         break
       }
     }
@@ -289,8 +439,16 @@ async function start() {
     win.focus()
   })
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => store.sql.close())
-  if (cookie) void check()
+  const timer = setInterval(checkSchedule, 15000)
+  powerMonitor.on('resume', checkSchedule)
+  app.on('will-quit', () => {
+    clearInterval(timer)
+    if (update) clearTimeout(update)
+    powerMonitor.removeListener('resume', checkSchedule)
+    store.sql.close()
+  })
+  if (cookie) void check().finally(checkSchedule)
+  else checkSchedule()
   win.once('ready-to-show', () => win.show())
   await win.loadFile(home)
 }

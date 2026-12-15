@@ -1,6 +1,4 @@
 import { DatabaseSync } from 'node:sqlite'
-import { join } from 'node:path'
-import { existsSync, readFileSync } from 'node:fs'
 import { settings, type Member, type Settings, type Job } from './types'
 import { safe } from './files'
 export class Store {
@@ -88,37 +86,9 @@ export class Store {
   unsubscribe(mid: string) {
     this.sql.prepare('DELETE FROM members WHERE mid=?').run(mid)
   }
-  save(m: Member, replace = true) {
+  save(m: Member) {
     if (!/^\d+$/.test(m.mid)) throw Error('UID 无效')
     if (m.group) this.create(m.group)
-    this.sql
-      .prepare('INSERT OR ' + (replace ? 'REPLACE' : 'IGNORE') + ' INTO members VALUES(?,?,?)')
-      .run(m.mid, m.name, m.group)
-  }
-  migrate(dir: string) {
-    const subs = join(dir, 'subscriptions.json'),
-      groups = join(dir, 'subscription-groups.json')
-    if (!existsSync(subs) && !existsSync(groups)) return false
-    function list(path: string) {
-      if (!existsSync(path)) return []
-      const parsed = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''))
-      if (!Array.isArray(parsed)) throw Error('旧版订阅格式错误')
-      return parsed
-    }
-    this.transaction(() => {
-      for (const g of list(groups)) {
-        const name = typeof g === 'string' ? g : g?.name
-        if (name) this.create(safe(name))
-      }
-      for (const m of list(subs)) {
-        if (m.enabled !== false)
-          this.save(
-            { mid: String(m.mid), name: String(m.name || m.mid), group: m.group ? safe(m.group) : '' },
-            false,
-          )
-      }
-      this.set('imported', 'yes')
-    })
-    return true
+    this.sql.prepare('INSERT OR REPLACE INTO members VALUES(?,?,?)').run(m.mid, m.name, m.group)
   }
 }

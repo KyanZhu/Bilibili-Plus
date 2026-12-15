@@ -537,6 +537,170 @@ b {
   gap: 18px;
   padding: 22px 24px;
 }
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+.form-pair,
+.provider-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.provider-grid {
+  grid-template-columns: 1.55fr 1fr;
+}
+.callout {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+dialog:has(.report) {
+  width: min(780px, 90vw);
+}
+dialog:has(.picker) {
+  width: min(800px, 92vw);
+  max-height: 94vh;
+}
+dialog:has(.picker) > div {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+}
+.picker select {
+  max-width: 175px;
+  font-size: 13px;
+}
+.picker-list {
+  height: clamp(200px, 100vh - 350px, 486px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.picker-list > p {
+  padding: 46px 18px;
+  text-align: center;
+}
+.picker-day,
+.picker-video {
+  padding: 10px 15px;
+  cursor: pointer;
+  font-size: 13px;
+  gap: 13px;
+}
+.picker-day {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--soft);
+}
+.picker-video {
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 63px;
+}
+.picker .period-link {
+  color: var(--hot);
+  padding-inline: 5px;
+}
+.picker-video:has(:checked) {
+  background: var(--tint);
+}
+.picker-video:hover {
+  background: var(--hover);
+}
+.picker-video p,
+.picker-video span {
+  font-size: 12px;
+}
+.picker-video p {
+  margin-top: 3px;
+}
+.report {
+  font-size: 14px;
+  line-height: 1.8;
+  user-select: text;
+  max-height: 62vh;
+  overflow: auto;
+  padding-right: 12px;
+}
+.report p {
+  font-size: inherit;
+  color: inherit;
+  margin: 7px 0;
+}
+.report h1 {
+  font-size: 21px;
+}
+.report h1 + p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.report h2,
+.report h3 {
+  margin: 18px 0 8px;
+  display: block;
+  font-weight: 650;
+  padding: 0;
+}
+.report h2 {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.report blockquote {
+  margin: 15px 0;
+  border-left: 3px solid var(--pink);
+  background: var(--tint);
+  padding: 4px 14px;
+  font-size: 13px;
+}
+.report ul,
+.report ol {
+  margin: 8px 0 10px 20px;
+  list-style: disc;
+}
+.report ol {
+  list-style: decimal;
+}
+.report li {
+  margin-top: 5px;
+}
+.report table {
+  white-space: normal;
+}
+.report td,
+.report th {
+  width: auto !important;
+  text-align: left !important;
+  padding: 7px !important;
+  height: auto;
+}
+.report .source-link {
+  color: var(--hot);
+  font-size: 13px;
+  font-weight: 600;
+  margin-inline: 4px;
+}
+.report .source-link:hover {
+  text-decoration: underline;
+}
+.daily-tools .search {
+  width: clamp(170px, 18vw, 240px);
+}
+.tools .groupselect {
+  max-width: clamp(145px, 17vw, 235px);
+}
 .job {
   display: flex;
   align-items: center;

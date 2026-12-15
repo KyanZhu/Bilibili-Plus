@@ -31,12 +31,14 @@ import {
 } from './controls'
 import { localDay, periodLabel, type Mode, type Cache, labels } from './types'
 import { Jobs, Status } from './tasks'
+import { AISettings, ScheduleButton } from './automation'
+import { SummarizeButton } from './picker'
 const split = (v: string) =>
   v
     .split(/[\n\r,，]/)
     .map((s) => s.trim())
     .filter(Boolean)
-export function Daily(props: Props) {
+export function Daily(props: Props & { openSettings: () => void }) {
   const { s, run } = props
   const [group, select] = useState('*'),
     [search, find] = useState(''),
@@ -139,10 +141,14 @@ export function Daily(props: Props) {
               </B>
             )}
           </div>
-          <label className="search">
-            <Search />
-            <input placeholder="搜索 UP 主或 UID" value={search} onChange={(e) => find(e.target.value)} />
-          </label>
+          <div className="row daily-tools">
+            <ScheduleButton {...props} />
+            <SummarizeButton {...props} />
+            <label className="search">
+              <Search />
+              <input placeholder="搜索 UP 主或 UID" value={search} onChange={(e) => find(e.target.value)} />
+            </label>
+          </div>
         </div>
         <div className="scroll grow basis-0 min-h-44">
           <table>
@@ -286,8 +292,8 @@ export function Daily(props: Props) {
           </div>
         </div>
       </div>
-      {s.jobs.some((j) => ['sub', 'add'].includes(j.kind)) && (
-        <Jobs {...props} kinds={['sub', 'add']} compact />
+      {s.jobs.some((j) => ['sub', 'add', 'summary'].includes(j.kind)) && (
+        <Jobs {...props} kinds={['sub', 'add', 'summary']} compact />
       )}
       {dialog === 'options' ? (
         <PreferenceDialog {...props} close={close} />
@@ -356,7 +362,7 @@ export function Daily(props: Props) {
     </>
   )
 }
-export function Downloads(props: Props) {
+export function Downloads(props: Props & { openSettings: () => void }) {
   const { run, s } = props
   const [mode, select] = useState<Exclude<Mode, 'sub'>>('video')
   const [input, edit] = useState({ video: '', up: '', season: '' })
@@ -376,6 +382,7 @@ export function Downloads(props: Props) {
           <h1>字幕下载</h1>
           <p>下载 JSON 和 ASS 字幕，可同时导出纯文本。</p>
         </div>
+        <SummarizeButton {...props} />
       </header>
       <div className="panel">
         <div className="tabs">
@@ -425,7 +432,7 @@ export function Downloads(props: Props) {
           </B>
         </div>
       </div>
-      <Jobs {...props} kinds={[mode]} />
+      <Jobs {...props} kinds={[mode, 'summary']} />
     </>
   )
 }
@@ -568,6 +575,7 @@ export function SettingsPage(props: Props) {
       <header>
         <h1>设置</h1>
       </header>
+      <AISettings {...props} />
       <section className="panel settings">
         <h2>外观</h2>
         <div className="line">
@@ -605,14 +613,7 @@ export function SettingsPage(props: Props) {
         <Toggle label="转换后完整解码校验（耗时较长）" value={c.verify} set={(verify) => set({ verify })} />
         <p>默认检查音视频轨道和时长。已存在的 MP4 自动跳过。</p>
       </section>
-      <section className="panel settings">
-        <h2>旧版数据</h2>
-        <div className="line">
-          <p>读取旧项目的订阅与分组，保留已有记录和原文件。</p>
-          <B onClick={() => props.run({ type: 'migrate' })}>导入旧版订阅</B>
-        </div>
-      </section>
-      <p className="muted text-xs">Bilibili Plus　1.0.1　·　Windows x64</p>
+      <p className="muted text-xs">Bilibili Plus　1.1.2　·　Windows x64</p>
     </>
   )
 }
