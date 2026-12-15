@@ -1,77 +1,69 @@
-# Bilibili Plus
+<p align="center">
+  <img src="src/logo.svg" width="76" height="76" alt="">
+</p>
 
-Windows x64 桌面应用，用于按日期汇总 B 站订阅字幕、批量下载视频字幕和无损转换本地缓存。使用 Electron 本地窗口，无需启动浏览器或本地服务器。
+<h1 align="center">Bilibili Plus</h1>
 
-## 启动
+<p align="center">
+  按天归档 B 站字幕，用 AI 汇总多期视频，或将本地缓存离线转为 MP4。
+</p>
 
-从 [GitHub Releases](https://github.com/KyanZhu/Bilibili-Plus/releases/latest) 下载 Windows x64 版本。发布包未签名，下载后可用同一版本的 `SHA256SUMS.txt` 核对文件。
+<p align="center">
+  <strong><a href="https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.1.2/Bilibili-Plus-Setup-1.1.2.exe">下载安装版（EXE）</a></strong>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <strong><a href="https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.1.2/Bilibili-Plus-1.1.2-win-x64-Portable.zip">下载免安装版（ZIP）</a></strong>
+</p>
 
-- 安装版运行 `Bilibili-Plus-Setup-1.1.2.exe`。
-- 免安装版完整解压 `Bilibili-Plus-1.1.2-win-x64-Portable.zip`，再双击 `Bilibili Plus.exe`。保留同目录中的其他文件。
-- 安装版与免安装版共用当前 Windows 用户的应用数据，升级保留订阅和分组。字幕默认保存在系统下载目录下的 `Bilibili Plus` 文件夹。
+<p align="center">
+  Windows x64 &nbsp;·&nbsp; <a href="https://github.com/KyanZhu/Bilibili-Plus/releases/tag/v1.1.2">v1.1.2 发布说明</a> &nbsp;·&nbsp; <a href="docs/guide.md">使用指南</a> &nbsp;·&nbsp; <a href="https://github.com/KyanZhu/Bilibili-Plus/issues">问题反馈</a>
+</p>
 
-## 日常操作
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/subscriptions-dark.png">
+    <img src="docs/images/subscriptions-light.png" alt="每日订阅界面，显示五位 UP 主的分组、更新状态和一份已生成的合集总结" width="100%">
+  </picture>
+</p>
 
-| 场景 | 操作 | 保存方式 |
+## 主要功能
+
+| 功能 | 使用场景 | 输出 |
 | --- | --- | --- |
-| 每天汇总 | 打开「每日订阅」并点「更新订阅」。默认选择全部本地订阅、今天、仅中文、增量、逐条生成并汇总。 | `每日订阅/发布日期/UP主名/BV号/` 和日期目录下的 `日期.txt` |
-| 分组更新 | 在「每日订阅」切换分组。可按成员勾选，搜索会限定更新范围。 | 同一个日期目录，汇总为 `日期-分组.txt` |
-| UP 主归档 | 在「字幕下载 → UP 主下载」输入名字、UID 或空间地址，支持多行，默认增量。 | `UP主名/BV号/` |
-| 普通批量 | 在「字幕下载 → 链接批量下载」粘贴多行带 BV 号的地址或 BV 号。 | `下载日期/BV号/` |
-| B 站合集 | 在「字幕下载 → 合集下载」输入空间合集链接或 `UID,合集ID`。 | `合集名/BV号/` |
-| 缓存转换 | 打开「缓存转换」，拖入缓存文件夹或点浏览，勾选视频，开始转换。 | 默认在系统视频目录的 `bilibili/converted` 内生成 MP4 |
+| [每日订阅](docs/guide.md#每日订阅) | 按分组定时更新多位 UP 主的字幕，或按发布日期补齐往期内容 | 每天一份 TXT 合集 |
+| [批量下载](docs/guide.md#字幕下载) | 按视频链接、UP 主或合集下载字幕，保留各分 P 的内容 | JSON、ASS，可选 TXT |
+| [AI 总结](docs/guide.md#ai-总结) | 跨日期勾选本地字幕，用一次模型请求整理多期视频的共识与分歧 | 附来源的 Markdown 报告 |
+| [缓存转换](docs/guide.md#缓存转换) | 直接封装已有音视频轨道，无需重新编码，保留原始缓存 | MP4，可选同名字幕 |
 
-每日订阅使用本地名单。自定义范围包含起止两天，按 Windows 本地时间筛选。每个视频按发布日期归档，每天的 TXT 合集按 BV 号追加去重。无符合条件的字幕时不会生成空合集。
+## 快速开始
 
-在设置的字幕目录、缓存转换的缓存目录和输出目录旁，点「浏览」更换路径，点「打开」直接在资源管理器查看。尚未使用过的输出目录会在打开时创建。
+1. 运行安装包，或完整解压 ZIP 后双击 `Bilibili Plus.exe`。两个版本均已包含 FFmpeg。
+2. 打开 **字幕下载 → 链接批量下载**，每行粘贴一个 BV 号或视频链接。想把多条字幕合成一个文本文件，可将「纯文本」设为「逐条生成并汇总」。
+3. 点击 **开始下载**。完成后，在 **任务中心** 点击文件夹图标即可查看结果。默认字幕目录位于 Windows「下载」下的 `Bilibili Plus` 文件夹。
 
-普通下载保留所有分 P。每条字幕导出 JSON 和 ASS，可选逐条 TXT 或逐条 TXT 加汇总。仅外语字幕、需要登录和无字幕会分开显示。启用音频回退后，仅真正没有字幕的分 P 会下载音频。
+部分字幕需要登录。复制自己的 B 站 Cookie 后，点击左下角「从剪贴板导入 Cookie」。下载字幕和转换缓存都无需配置 AI。
 
-缓存扫描识别当前目录或其直接子目录中的 `videoInfo.json` 和 `.m4s` 文件。已有 MP4 默认跳过。转换时可以单次勾选「同时下载对应字幕」，继承链接批量下载的语言和纯文本选项，按视频编号与分 P 匹配，在 MP4 旁写同名字幕。无法确认匹配时保留 MP4，重试仅补字幕。离线转换不依赖 B 站接口。临时文件与输出位于同一磁盘，请预留中间副本所需空间。
+## 把几期视频合成一份笔记
 
-## AI 总结
+以拍摄双子座流星雨为例。把讲解星座定位、流星辐射点和快门设置的三期视频放进同一份报告，就能对照目视观测和相机拍摄各自需要做的准备。点击来源中的 BV 号可回看原视频。
 
-1. 在「设置 → AI 总结」填写 OpenAI 兼容的接口地址和模型 ID。支持以 `/v1` 结尾的基础地址或完整的 `/chat/completions` 地址。远程服务使用 HTTPS，本机服务可用 HTTP。
-2. 如有需要，输入密钥并保存。点击「测试接口」可用已保存的模型发送一次「只回复 OK」，不包含字幕，可能产生少量费用。密钥通过系统加密存放，更换接口地址后需重新填写。更改模型或地址会关闭计划中的自动总结。
-3. 在「每日订阅」或「字幕下载」点击「AI 总结」。应用读取当前字幕目录中的已下载视频和 TXT 汇总，无需再次下载。列表按日期从新到旧排列，可以切换顺序。缺少发布日期时，按下载日期排列并标注。
-4. 勾选单个视频或跨日期选择多个视频。点击日期行可选中当天筛选出的全部视频。搜索和筛选保留此前的选择，点击「只看已选」可在提交前核对。相同 BV 号只列一次，视频有多个分 P 时一起读取，每个分 P 优先使用一条中文字幕。
-5. 点击「生成总结」或「生成合集总结」。多个视频合并为一次请求，生成一份按主题梳理共识和分歧的报告。若超过模型容量，请减少勾选或切换长上下文模型。
-6. 在任务列表中点击「查看总结」。手动生成的 Markdown 报告保存在字幕目录的 `AI 总结` 子目录，定时日报保存在每日订阅的日期目录。相同输入复用已有报告，内容变化时保留旧报告。点击来源 BV 号会在默认浏览器打开原视频。
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-dark.png">
+    <img src="docs/images/report-light.png" alt="合集报告示例，对照目视观测和相机拍摄的准备工作，并列出三条视频来源" width="680">
+  </picture>
+  <br>
+  <sub>截图中的账号、视频和报告均为示例。</sub>
+</p>
 
-打开列表只读取本地文件。生成总结时会将所选视频的字幕、标题、日期、BV 号和可识别的 UP 主名称发给配置的服务，可能产生费用。B 站 Cookie 不参与模型请求。请对照原视频核实结果。
+在「设置」中连接自己的 OpenAI 兼容接口后，即可从「每日订阅」或「字幕下载」中选择已有字幕，无需重新下载。[查看配置与选片步骤 →](docs/guide.md#ai-总结)
 
-API 密钥经 Electron safeStorage 加密后保存在当前 Windows 用户的应用数据目录。测试接口和生成总结时，应用通过请求头向你配置的服务发送密钥。请使用可信的服务地址，不要把应用数据库、密钥或 Cookie 附在问题反馈中。
+> [!NOTE]
+> 生成总结会将所选字幕和视频信息发送给你配置的模型服务，可能产生费用。B 站 Cookie 不参与模型请求。请只使用可信的服务，并在反馈问题前移除密钥和个人信息。
 
-总结使用一次流式请求，也能读取直接返回的 JSON。任务列表会显示用时和已收到的正文字符数。连续 5 分钟没有新数据时，应用会停止等待，服务端或网关也可能提前断开。中断后不会保存残缺报告或自动重发。可在任务中心查看失败原因，确认后点击「重试」，沿用原来的字幕选择。
+## 下载与支持
 
-## 定时更新
+- [所有版本](https://github.com/KyanZhu/Bilibili-Plus/releases) · 当前 Windows 版本未签名，可使用 [SHA-256 校验值](https://github.com/KyanZhu/Bilibili-Plus/releases/download/v1.1.2/SHA256SUMS.txt) 核对文件。
+- [使用指南](docs/guide.md) · [常见问题](docs/guide.md#常见问题) · [从源码构建](docs/development.md)
+- [提交问题](https://github.com/KyanZhu/Bilibili-Plus/issues/new) · 请附上应用版本、操作步骤和错误提示。
 
-在「每日订阅 → 定时更新」开启一个本地计划，选择时间和全部订阅或指定分组。默认关闭。应用运行时定期检查，启动或从休眠中恢复时补跑当天错过的任务，不追补往日。同一天相同时间和分组只自动提交一次，更改时间或分组会视为新的计划。
-
-计划只下载当天发布的视频，强制增量下载和汇总 TXT，不改变手动筛选条件。勾选自动生成日报后，下载完成且汇总有新增内容时才会请求模型。定时任务和手动任务共用队列，失败可以单独重试。删除计划关联的分组会停用该计划。
-
-## 登录与任务
-
-手动复制 B 站 Cookie 后，点击左下角「从剪贴板导入 Cookie」。支持原始 Cookie 请求头或 Netscape 文本，需含 SESSDATA。验证通过后使用 Electron safeStorage 加密保存。启动时自动校验。绿灯表示有效，红灯表示未登录或失效，灰灯表示检测中或暂时无法访问。点击状态查看账号或退出。不要将 Cookie 发给他人。
-
-任务中心可以查看结果、取消、重试、打开输出目录。切换页面不会中止任务。退出时仍在执行的任务需确认取消。重新打开后可手动重试。B 站接口可能要求登录或返回访问限制，遇到 HTTP 412 或 -352 时先检查登录状态，稍后再试。
-
-## 开发与验证
-
-项目使用 React、TypeScript、Vite、Tailwind CSS、shadcn/ui 风格的本地 Button 组件、Lucide 和 SQLite。Electron 主进程管理网络、磁盘、凭据和队列。渲染进程只通过预加载桥接调用限定的 IPC 操作。
-
-使用 Windows x64、Node.js 22.14 或兼容的更新版本与 npm。从 [FFmpeg 下载页](https://ffmpeg.org/download.html) 获取 Windows 静态版，将 `ffmpeg.exe` 和 `ffprobe.exe` 放在项目的 `resources/bin` 中，连同相应的许可证和来源说明一起保留。仓库不包含这些二进制文件。打包时该目录会随应用一起复制。
-
-```powershell
-npm.cmd ci
-npm.cmd test
-npm.cmd run build
-npm.cmd run smoke
-npm.cmd start
-npm.cmd run pack
-node scripts/smoke.mjs --packaged
-```
-
-应用关闭后再重新打包。界面测试使用独立临时配置和生成的音视频，截图位于 `output/playwright`。单元测试使用模拟 B 站响应和真实的本地 FFmpeg。测试不需要账号，无法替代登录后的线上验证。
-
-新应用打包范围仅包含编译后的程序与运行资源，不包含旧订阅、旧下载或本机登录凭据。请仅处理有权访问和保存的内容。
+Bilibili Plus 是独立开发的第三方工具，与哔哩哔哩官方无关联。请仅处理你有权访问和保存的内容。
